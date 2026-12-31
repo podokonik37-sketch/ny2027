@@ -3,102 +3,251 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>С Новым Годом!</title>
+    <title>3D ASCII Ёлка</title>
     <script src="https://telegram.org"></script>
     <style>
         body {
             margin: 0;
-            padding: 0;
-            background: radial-gradient(circle at center, #1a2a4a 0%, #090d16 100%);
-            color: #ffffff;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            padding: 10px;
+            background-color: #05070a;
+            color: #00ff66;
+            font-family: 'Courier New', Courier, monospace;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             min-height: 100vh;
+            box-sizing: border-box;
             overflow: hidden;
+            user-select: none;
+        }
+        pre {
+            font-size: 13px;
+            line-height: 1.05;
+            margin: 0 0 15px 0;
             text-align: center;
-        }
-        .tree {
-            font-size: 90px;
-            line-height: 1;
-            margin-bottom: 10px;
-            animation: glow 2s infinite alternate;
-            cursor: pointer;
-            user-select: none;
-        }
-        @keyframes glow {
-            from { filter: drop-shadow(0 0 10px #2ecc71); transform: scale(1); }
-            to { filter: drop-shadow(0 0 25px #f1c40f); transform: scale(1.05); }
-        }
-        .card {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 20px;
-            padding: 25px;
-            max-width: 85%;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-        }
-        h1 { font-size: 24px; margin: 0 0 10px; color: #f1c40f; }
-        p { font-size: 16px; line-height: 1.5; margin: 0 0 20px; color: #e0e0e0; }
-        .btn {
-            background: linear-gradient(45deg, #e74c3c, #f39c12);
-            border: none;
-            color: white;
-            padding: 12px 24px;
-            border-radius: 12px;
-            font-size: 16px;
             font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .star { color: #ffea00; text-shadow: 0 0 12px #ffea00; }
+        .leaf-front { color: #00e676; text-shadow: 0 0 6px rgba(0, 230, 118, 0.5); }
+        .leaf-back { color: #006633; }
+        .trunk { color: #8d6e63; }
+        .orn-1 { color: #ff1744; text-shadow: 0 0 10px #ff1744; }
+        .orn-2 { color: #00e5ff; text-shadow: 0 0 10px #00e5ff; }
+        .orn-3 { color: #ffea00; text-shadow: 0 0 10px #ffea00; }
+        .orn-4 { color: #d500f9; text-shadow: 0 0 10px #d500f9; }
+        .snow { color: #ffffff; opacity: 0.45; }
+
+        .terminal {
+            background: rgba(0, 255, 102, 0.05);
+            border: 1px solid rgba(0, 255, 102, 0.5);
+            border-radius: 8px;
+            padding: 12px 15px;
+            width: 100%;
+            max-width: 330px;
+            text-align: left;
+            font-size: 13px;
+            line-height: 1.45;
+            min-height: 75px;
+            box-shadow: 0 0 15px rgba(0, 255, 102, 0.1);
+        }
+        .btn {
+            margin-top: 15px;
+            background: transparent;
+            color: #00ff66;
+            border: 1px solid #00ff66;
+            padding: 9px 18px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            font-weight: bold;
+            border-radius: 6px;
             cursor: pointer;
-            transition: transform 0.2s;
+            text-transform: uppercase;
+            transition: 0.2s;
         }
-        .btn:active { transform: scale(0.95); }
-        .snowflake {
-            position: absolute;
-            top: -20px;
-            color: white;
-            user-select: none;
-            pointer-events: none;
-            animation: fall linear infinite;
-        }
-        @keyframes fall {
-            to { transform: translateY(105vh); }
+        .btn:active {
+            background: #00ff66;
+            color: #05070a;
         }
     </style>
 </head>
 <body>
-    <div class="tree" onclick="magic()">🎄</div>
-    <div class="card">
-        <h1>С Наступающим! ✨</h1>
-        <p id="greeting">Пусть новый год принесёт море крутых моментов, тепла и исполнения самых смелых желаний!</p>
-        <button class="btn" onclick="magic()">Зажечь гирлянду 🪄</button>
+
+    <pre id="screen"></pre>
+
+    <div class="terminal">
+        <div id="status">> Сборка 3D-каркаса...</div>
     </div>
+
+    <button class="btn" onclick="restart()">[ Нарядить заново ↻ ]</button>
 
     <script>
         const tg = window.Telegram.WebApp;
         tg.expand();
 
-        function createSnowflake() {
-            const snow = document.createElement('div');
-            snow.classList.add('snowflake');
-            snow.innerText = '❄';
-            snow.style.left = Math.random() * 100 + 'vw';
-            snow.style.fontSize = (Math.random() * 15 + 10) + 'px';
-            snow.style.opacity = Math.random();
-            snow.style.animationDuration = (Math.random() * 3 + 3) + 's';
-            document.body.appendChild(snow);
-            setTimeout(() => snow.remove(), 6000);
-        }
-        setInterval(createSnowflake, 200);
+        const W = 45;
+        const H = 26;
+        const points = [];
 
-        function magic() {
-            document.getElementById('greeting').innerText = "Ура! Волшебство активировано! Счастья, здоровья и удачи в новом году! 🥂🎁";
-            if (tg.HapticFeedback) {
-                tg.HapticFeedback.notificationOccurred('success');
+        // Генерируем 3D-точки ствола
+        for (let y = 17; y <= 21; y++) {
+            for (let a = 0; a < Math.PI * 2; a += 0.5) {
+                points.push({
+                    x: Math.cos(a) * 1.6,
+                    y: y,
+                    z: Math.sin(a) * 1.6,
+                    type: 'trunk',
+                    order: 0
+                });
             }
         }
+
+        // Генерируем 3D-спираль хвои и игрушек снизу вверх
+        const totalSteps = 220;
+        for (let i = 0; i < totalSteps; i++) {
+            const progress = i / totalSteps; // 0 (низ) -> 1 (верх)
+            const y = 16 - progress * 19;
+            const radius = (1 - progress) * 12.5 + 0.4;
+            const theta = i * 0.42;
+
+            // Основная хвоя
+            points.push({
+                x: Math.cos(theta) * radius,
+                y: y,
+                z: Math.sin(theta) * radius,
+                type: 'leaf',
+                order: progress
+            });
+
+            // Внутренний слой для объёма
+            if (i % 2 === 0) {
+                points.push({
+                    x: Math.cos(theta + 1.5) * (radius * 0.65),
+                    y: y,
+                    z: Math.sin(theta + 1.5) * (radius * 0.65),
+                    type: 'leaf',
+                    order: progress
+                });
+            }
+
+            // Игрушки/огоньки по спирали
+            if (i % 7 === 0 && progress < 0.96) {
+                points.push({
+                    x: Math.cos(theta + 0.3) * (radius + 0.5),
+                    y: y,
+                    z: Math.sin(theta + 0.3) * (radius + 0.5),
+                    type: 'ornament',
+                    color: 'orn-' + ((i % 4) + 1),
+                    order: progress
+                });
+            }
+        }
+
+        // Звезда на макушке
+        points.push({ x: 0, y: -4.2, z: 0, type: 'star', order: 1.0 });
+
+        // Фоновые снежинки
+        const snow = Array.from({length: 25}, () => ({
+            x: Math.floor(Math.random() * W),
+            y: Math.floor(Math.random() * H),
+            speed: Math.random() * 0.3 + 0.15
+        }));
+
+        let angle = 0;
+        let buildProgress = 0;
+        let decorateProgress = 0;
+        let frame = 0;
+
+        const statusEl = document.getElementById('status');
+
+        function restart() {
+            buildProgress = 0;
+            decorateProgress = 0;
+            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+        }
+
+        function render() {
+            frame++;
+            angle += 0.07;
+
+            // Этап 1: ёлка постепенно вырастает снизу вверх
+            if (buildProgress < 1.05) {
+                buildProgress += 0.015;
+                statusEl.innerHTML = `> Выращиваем ёлочку: ${Math.min(100, Math.floor(buildProgress * 100))}%`;
+            } 
+            // Этап 2: постепенно зажигаются игрушки
+            else if (decorateProgress < 1.05) {
+                decorateProgress += 0.018;
+                statusEl.innerHTML = `> Вешаем гирлянду и шары: ${Math.min(100, Math.floor(decorateProgress * 100))}%`;
+            } 
+            // Этап 3: финальное поздравление
+            else {
+                statusEl.innerHTML = `> Готово! ✨<br>> С Наступающим 2027 годом! Пусть всё задуманное сбудется! 🥂`;
+            }
+
+            // Буфер экрана и глубины (Z-buffer)
+            const grid = Array.from({length: H}, () => Array(W).fill(' '));
+            const zBuf = Array.from({length: H}, () => Array(W).fill(-999));
+
+            // Рисуем падающий снег на фоне
+            for (let s of snow) {
+                s.y += s.speed;
+                if (s.y >= H) {
+                    s.y = 0;
+                    s.x = Math.floor(Math.random() * W);
+                }
+                const sy = Math.floor(s.y);
+                const sx = Math.floor(s.x);
+                if (sy >= 0 && sy < H && sx >= 0 && sx < W) {
+                    grid[sy][sx] = `<span class="snow">.</span>`;
+                }
+            }
+
+            const cosA = Math.cos(angle);
+            const sinA = Math.sin(angle);
+
+            for (let p of points) {
+                if (p.order > buildProgress) continue;
+                if (p.type === 'ornament' && p.order > decorateProgress) continue;
+
+                // Вращение вокруг оси Y
+                const rx = p.x * cosA - p.z * sinA;
+                const rz = p.x * sinA + p.z * cosA;
+
+                // Проекция в 2D-символы
+                const screenX = Math.round(W / 2 + rx * 1.55);
+                const screenY = Math.round(p.y + 5);
+
+                if (screenX >= 0 && screenX < W && screenY >= 0 && screenY < H) {
+                    if (rz > zBuf[screenY][screenX]) {
+                        zBuf[screenY][screenX] = rz;
+
+                        if (p.type === 'star') {
+                            grid[screenY][screenX] = `<span class="star">★</span>`;
+                        } else if (p.type === 'trunk') {
+                            grid[screenY][screenX] = `<span class="trunk">#</span>`;
+                        } else if (p.type === 'ornament') {
+                            const blink = (frame + Math.floor(p.order * 20)) % 10 < 5 ? '●' : '✦';
+                            grid[screenY][screenX] = `<span class="${p.color}">${blink}</span>`;
+                        } else {
+                            // Ближние ветки ярче, дальние — темнее для эффекта 3D-объёма
+                            if (rz > 2) {
+                                grid[screenY][screenX] = `<span class="leaf-front">*</span>`;
+                            } else if (rz > -2) {
+                                grid[screenY][screenX] = `<span class="leaf-front">+</span>`;
+                            } else {
+                                grid[screenY][screenX] = `<span class="leaf-back">.</span>`;
+                            }
+                        }
+                    }
+                }
+            }
+
+            document.getElementById('screen').innerHTML = grid.map(row => row.join('')).join('\n');
+        }
+
+        setInterval(render, 55);
     </script>
 </body>
 </html>
