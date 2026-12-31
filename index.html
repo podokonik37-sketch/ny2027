@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>3D ASCII Ёлка</title>
-    <script src="https://telegram.org"></script>
     <style>
         body {
             margin: 0;
@@ -83,14 +82,13 @@
     <button class="btn" onclick="restart()">[ Нарядить заново ↻ ]</button>
 
     <script>
-        const tg = window.Telegram.WebApp;
-        tg.expand();
+        const tg = window.Telegram?.WebApp;
+        if (tg) tg.expand();
 
         const W = 45;
         const H = 26;
         const points = [];
 
-        // Генерируем 3D-точки ствола
         for (let y = 17; y <= 21; y++) {
             for (let a = 0; a < Math.PI * 2; a += 0.5) {
                 points.push({
@@ -103,15 +101,13 @@
             }
         }
 
-        // Генерируем 3D-спираль хвои и игрушек снизу вверх
         const totalSteps = 220;
         for (let i = 0; i < totalSteps; i++) {
-            const progress = i / totalSteps; // 0 (низ) -> 1 (верх)
+            const progress = i / totalSteps;
             const y = 16 - progress * 19;
             const radius = (1 - progress) * 12.5 + 0.4;
             const theta = i * 0.42;
 
-            // Основная хвоя
             points.push({
                 x: Math.cos(theta) * radius,
                 y: y,
@@ -120,7 +116,6 @@
                 order: progress
             });
 
-            // Внутренний слой для объёма
             if (i % 2 === 0) {
                 points.push({
                     x: Math.cos(theta + 1.5) * (radius * 0.65),
@@ -131,7 +126,6 @@
                 });
             }
 
-            // Игрушки/огоньки по спирали
             if (i % 7 === 0 && progress < 0.96) {
                 points.push({
                     x: Math.cos(theta + 0.3) * (radius + 0.5),
@@ -144,10 +138,8 @@
             }
         }
 
-        // Звезда на макушке
         points.push({ x: 0, y: -4.2, z: 0, type: 'star', order: 1.0 });
 
-        // Фоновые снежинки
         const snow = Array.from({length: 25}, () => ({
             x: Math.floor(Math.random() * W),
             y: Math.floor(Math.random() * H),
@@ -164,33 +156,26 @@
         function restart() {
             buildProgress = 0;
             decorateProgress = 0;
-            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+            if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
         }
 
         function render() {
             frame++;
             angle += 0.07;
 
-            // Этап 1: ёлка постепенно вырастает снизу вверх
             if (buildProgress < 1.05) {
                 buildProgress += 0.015;
                 statusEl.innerHTML = `> Выращиваем ёлочку: ${Math.min(100, Math.floor(buildProgress * 100))}%`;
-            } 
-            // Этап 2: постепенно зажигаются игрушки
-            else if (decorateProgress < 1.05) {
+            } else if (decorateProgress < 1.05) {
                 decorateProgress += 0.018;
                 statusEl.innerHTML = `> Вешаем гирлянду и шары: ${Math.min(100, Math.floor(decorateProgress * 100))}%`;
-            } 
-            // Этап 3: финальное поздравление
-            else {
+            } else {
                 statusEl.innerHTML = `> Готово! ✨<br>> С Наступающим 2027 годом! Пусть всё задуманное сбудется! 🥂`;
             }
 
-            // Буфер экрана и глубины (Z-buffer)
             const grid = Array.from({length: H}, () => Array(W).fill(' '));
             const zBuf = Array.from({length: H}, () => Array(W).fill(-999));
 
-            // Рисуем падающий снег на фоне
             for (let s of snow) {
                 s.y += s.speed;
                 if (s.y >= H) {
@@ -211,11 +196,9 @@
                 if (p.order > buildProgress) continue;
                 if (p.type === 'ornament' && p.order > decorateProgress) continue;
 
-                // Вращение вокруг оси Y
                 const rx = p.x * cosA - p.z * sinA;
                 const rz = p.x * sinA + p.z * cosA;
 
-                // Проекция в 2D-символы
                 const screenX = Math.round(W / 2 + rx * 1.55);
                 const screenY = Math.round(p.y + 5);
 
@@ -231,7 +214,6 @@
                             const blink = (frame + Math.floor(p.order * 20)) % 10 < 5 ? '●' : '✦';
                             grid[screenY][screenX] = `<span class="${p.color}">${blink}</span>`;
                         } else {
-                            // Ближние ветки ярче, дальние — темнее для эффекта 3D-объёма
                             if (rz > 2) {
                                 grid[screenY][screenX] = `<span class="leaf-front">*</span>`;
                             } else if (rz > -2) {
